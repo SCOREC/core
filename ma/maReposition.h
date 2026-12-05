@@ -4,6 +4,7 @@
 #include "maMesh.h"
 #include "ma.h"
 #include "apfVectorElement.h"
+#include <vector>
 
 namespace ma {
 
@@ -11,7 +12,8 @@ class RepositionVertex
 {
     public:
     RepositionVertex(Adapt* a);
-    bool move(Entity* vertex, Vector target);
+    bool move(Entity* vertex, Vector target,
+        const std::vector<Entity*>& others = std::vector<Entity*>());
     bool moveToImproveQuality(Entity* vertex);
     void moveToImproveShortEdges(Entity* vertex);
     bool improveQuality(Entity* tet);
@@ -23,6 +25,8 @@ class RepositionVertex
     Mesh* mesh;
     Entity* vertex;
     Vector prevPosition;
+    std::vector<Entity*> otherVerts;
+    std::vector<Vector> otherPrevPositions;
     Upward adjacentElements;
     apf::Up invalid;
     apf::Up adjEdges;
@@ -32,6 +36,7 @@ class RepositionVertex
 
     void findInvalid();
     void clearAdjCache();
+    void addOtherVerts(const std::vector<Entity*>& others);
     Vector modelCenter();
     bool init(Entity* vertex);
     double findWorstShape(Vector position);

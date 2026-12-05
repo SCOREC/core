@@ -36,6 +36,8 @@ bool RepositionVertex::init(Entity* vertex)
   this->adjacentElements.setSize(0);
   this->vertex = vertex;
   this->prevPosition = getPosition(mesh, vertex);
+  this->otherVerts.clear();
+  this->otherPrevPositions.clear();
   mesh->getAdjacent(vertex, mesh->getDimension(), adjacentElements);
   mesh->getUp(vertex, adjEdges);
   clearAdjCache();
@@ -75,12 +77,29 @@ void RepositionVertex::findInvalid()
   }
 }
 
-bool RepositionVertex::move(Entity* vertex, Vector target)
+void RepositionVertex::addOtherVerts(const std::vector<Entity*>& others)
+{
+  std::set<Entity*> seen;
+  seen.insert(vertex);
+  for (size_t i = 0; i < others.size(); ++i) {
+    Entity* v = others[i];
+    if (!seen.insert(v).second) continue;
+    otherVerts.push_back(v);
+    otherPrevPositions.push_back(getPosition(mesh, v));
+  }
+}
+
+bool RepositionVertex::move(Entity* vertex, Vector target,
+    const std::vector<Entity*>& others)
 {
   if (!init(vertex)) return false;
   Vector pos = getPosition(mesh, vertex);
   if (pos[0] == target[0] && pos[1] == target[1] && pos[2] == target[2]) return true;
+  addOtherVerts(others);
+  Vector displacement = target - pos;
   mesh->setPoint(vertex, 0, target);
+  for (size_t i = 0; i < otherVerts.size(); ++i)
+    mesh->setPoint(otherVerts[i], 0, otherPrevPositions[i] + displacement);
   findInvalid();
   if (invalid.n == 0) {
     Vector xi(0,0,0);
@@ -181,6 +200,8 @@ void RepositionVertex::cancel(Entity* vertex)
 {
   PCU_ALWAYS_ASSERT(this->vertex == vertex);
   mesh->setPoint(vertex, 0, prevPosition);
+  for (size_t i = 0; i < otherVerts.size(); ++i)
+    mesh->setPoint(otherVerts[i], 0, otherPrevPositions[i]);
 }
 
 apf::Up& RepositionVertex::getInvalid()

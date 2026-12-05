@@ -376,14 +376,24 @@ void Snapper::swapWithLayerTop()
 {
   layerStack = getLayerVertStack(mesh, vert);
   Entity* top = layerStack.back();
-  if (top == vert) return;
+  Entity* driver = 0;
+  int driverDim = 4;
+  for (size_t i = 0; i < layerStack.size(); ++i) {
+    if (!mesh->hasTag(layerStack[i], snapTag)) continue;
+    int dim = mesh->getModelType(mesh->toModel(layerStack[i]));
+    if (dim < driverDim) { driver = layerStack[i]; driverDim = dim; }
+  }
+  PCU_ALWAYS_ASSERT(driver);
   Vector target;
-  mesh->getDoubleTag(vert, snapTag, &target[0]);
-  Vector topTarget = getPosition(mesh, top) + (target - getPosition(mesh, vert));
+  mesh->getDoubleTag(driver, snapTag, &target[0]);
+  Vector topTarget = getPosition(mesh, top) + (target - getPosition(mesh, driver));
+  for (size_t i = 0; i < layerStack.size(); ++i) {
+    if (mesh->hasTag(layerStack[i], snapTag))
+      mesh->removeTag(layerStack[i], snapTag);
+    clearFlag(adapt, layerStack[i], SNAP);
+  }
   mesh->setDoubleTag(top, snapTag, &topTarget[0]);
   setFlag(adapt, top, SNAP);
-  mesh->removeTag(vert, snapTag);
-  clearFlag(adapt, vert, SNAP);
   vert = top;
 }
 
@@ -400,11 +410,11 @@ to apply certain opperators so other algoritms were adapted from old scorec libr
 bool Snapper::run()
 {
   if (!mesh->hasTag(vert, snapTag)) return true;
+  layerStack.clear(); // only filled for layer vertices, don't reuse a previous vertex's stack
   if (getFlag(adapt, vert, LAYER)) swapWithLayerTop();
   Vector target;
   adapt->mesh->getDoubleTag(vert, snapTag, &target[0]);
-  bool success = reposition.move(vert, target);
-  //TODO: modify reposition to move all vertices on the boundary layer stack at once
+  bool success = reposition.move(vert, target, layerStack);
   apf::Up& invalid = reposition.getInvalid();
   if (hasInvalidPrisms(invalid)) { numFailed++; return false; }
 
