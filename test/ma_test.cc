@@ -104,21 +104,32 @@ int main(int argc, char** argv)
   }
   m->verify();
   apf::writeVtkFiles("before",m);
-  AnIso sf(m, 4, .5);
-  ma::Input* in = ma::makeAdvanced(ma::configure(m, &sf));
-  in->shouldRunPreZoltan = true;
-  in->shouldRunMidParma = true;
-  in->shouldRunPostParma = true;
-  if(std::string(layerTagString).length()) {
-    lion_oprint(1,"disabling adaptation in layer elements tagged %s\n", layerTagString);
-    in->userDefinedLayerTagName = layerTagString;
-  } else {
-    in->shouldSwapLayer = true;
-    in->shouldRefineLayer = true;
-    in->shouldCoarsenLayer = true;
-  }
-  ma::adapt(in);
-  m->verify();
+  auto adaptWithFactor = [&](double sizeFactor) {
+    // the size field is relative to the mesh's current average edge length
+    AnIso sf(m, sizeFactor, .5);
+    ma::Input* in = ma::makeAdvanced(ma::configure(m, &sf));
+    // configure() picks the iteration count from the longest edge in metric
+    // space, which is 0 when only coarsening; use the default count instead
+    if (sizeFactor < 1)
+      in->maximumIterations = 3;
+    in->shouldRunPreZoltan = true;
+    in->shouldRunMidParma = true;
+    in->shouldRunPostParma = true;
+    if(std::string(layerTagString).length()) {
+      lion_oprint(1,"disabling adaptation in layer elements tagged %s\n", layerTagString);
+      in->userDefinedLayerTagName = layerTagString;
+    } else {
+      in->shouldSwapLayer = true;
+      in->shouldRefineLayer = true;
+      in->shouldCoarsenLayer = true;
+    }
+    ma::adapt(in);
+    m->verify();
+  };
+  // coarsen 4x, then refine the coarsened mesh 4x
+  adaptWithFactor(1.0/4.0);
+  apf::writeVtkFiles("coarsened",m);
+  adaptWithFactor(4);
   m->writeNative("after.smb");
   apf::writeVtkFiles("after",m);
   m->destroyNative();

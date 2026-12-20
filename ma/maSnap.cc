@@ -890,16 +890,18 @@ long snapTaggedVerts(Adapt* a, Tag* tag, Snapper& snapper)
   a->input->shouldForceAdaptation = true; //Allows quality to decrease from snapping
 
   long successCount = 0;
-  bool snapped = true;
-  int prevTagged = 0;
-  while (snapped) {
-    int tagged = countTaggedVerts(a);
-    if (tagged == prevTagged) break;
-    prevTagged = tagged;
-    if (a->mesh->hasMatching())
-      snapped = snapMatchedVerts(a, tag, successCount);
-    else
-      snapped = snapAllVerts(a, tag, snapper);
+  while (countTaggedVerts(a)) {
+    long snappedThisPass;
+    if (a->mesh->hasMatching()) {
+      long before = successCount;
+      snapMatchedVerts(a, tag, successCount);
+      snappedThisPass = successCount - before;
+    } else {
+      int before = snapper.numSnapped;
+      snapAllVerts(a, tag, snapper);
+      snappedThisPass = a->mesh->getPCU()->Add<long>(snapper.numSnapped - before);
+    }
+    if (!snappedThisPass) break;
   }
 
   a->input->shouldForceAdaptation = shouldForce;

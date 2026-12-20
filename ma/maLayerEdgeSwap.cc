@@ -17,7 +17,7 @@ namespace ma {
   {
     if (!a->hasLayer) return false;
     if (!a->input->shouldSwapLayer) return false;
-    if (isOnModelEdge(mesh, edge)) return false;
+    if (mesh->getModelType(mesh->toModel(edge)) != mesh->getDimension()) return false;
     if (!getFlag(a, edge, LAYER)) return false;
     if (!checkTopo(edge)) return false;
 
