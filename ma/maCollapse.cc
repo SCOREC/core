@@ -171,7 +171,7 @@ bool Collapse::tryBothDirections(double qualityToBeat)
     return true;
   else destroyNewElements();
 
-  if (getFlag(adapt,vertToKeep,COLLAPSE)) {
+  if (getFlag(adapt,vertToKeep,COLLAPSE) && !getFlag(adapt,vertToKeep,DONT_COLLAPSE)) {
     std::swap(vertToKeep,vertToCollapse);
     computeElementSets();
     if (tryThisDirectionNoCancel(qualityToBeat))
@@ -407,11 +407,12 @@ void Collapse::setVerts()
   Entity* v[2];
   Mesh* m = adapt->mesh;
   m->getDownward(edge,0,v);
-  if (getFlag(adapt,v[0],COLLAPSE))
+  if (getFlag(adapt,v[0],COLLAPSE) && !getFlag(adapt,v[0],DONT_COLLAPSE))
     vertToCollapse = v[0];
   else
     vertToCollapse = v[1];
   PCU_ALWAYS_ASSERT(getFlag(adapt,vertToCollapse,COLLAPSE));
+  PCU_ALWAYS_ASSERT(!getFlag(adapt,vertToCollapse,DONT_COLLAPSE));
   vertToKeep = getEdgeVertOppositeVert(m,edge,vertToCollapse);
 }
 

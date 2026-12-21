@@ -284,6 +284,8 @@ bool coarsenLayer(Adapt* a)
   }
   double t1 = pcu::Time();
   print(m->getPCU(), "coarsened %li layer edges in %f seconds", successCount,t1-t0);
+  clearFlagFromDimension(a, COLLAPSE, 0);
+  clearFlagFromDimension(a, COLLAPSE, 1);
   resetLayer(a);
   return true;
 }
